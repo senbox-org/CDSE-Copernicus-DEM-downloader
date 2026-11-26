@@ -26,6 +26,7 @@ Main functionalities:
   - ticking **"Accept ESA-User license for the use of CCM data and CCM Data Access Restrictions"**.
   - the access to CCM datasets is usually granted within few hours
 - These profile settings must be completed before Copernicus Contributing Missions (CCM) data can be downloaded.
+  - If these settings are missing, the tool stops with the error `403 DAT-ZIP-608: Access forbidden`.
 
 ### Privacy Handling
 
@@ -33,13 +34,14 @@ Main functionalities:
 - Password is encrypted using RSA encryption and stored in credentials.yaml file
 - The credentials.yaml file can then be reused for other runs of the tool by the same user
 - Credentials can be deleted with the dedicated command line option (--reset)
+- During a run, the decrypted credentials are kept in memory only, so the tool can re-authenticate automatically when a CDSE session reaches its 60-minute limit.
 
 ### CDSE Token generation
 
-- Credentials are used to generate CDSE token required for CDSE data download
-- CDSE token has a validity time of 10 minutes
-- CDSE token can be refreshed 5 times for a maximum overall token validity time of 60 minutes
-- After a maximum of 60 minutes of operations, the CDSE Copernicus DEM downloader tool will stop when the token validity is expired.
+- Credentials are used to generate the CDSE token required for CDSE data download
+- The CDSE access token has a validity time of 10 minutes; the tool refreshes it automatically (after ~9 minutes) using the refresh token
+- A CDSE authentication session can be refreshed for a maximum of 60 minutes; before this limit (after ~55 minutes) the tool automatically opens a new session using the stored credentials
+- Token renewal is checked before each DEM file download. The tool stops only if a new authentication with the stored credentials fails; in that case, check your credentials and reset them with `--reset` if needed.
 
 ## Installation and Configuration
 
@@ -53,10 +55,9 @@ Main functionalities:
     git clone https://github.com/senbox-org/CDSE-Copernicus-DEM-downloader.git
     ```
 
-- External Copernicus Sentinel-2 tiling system KML file is required.
-  - Download the Copernicus Sentinel-2 tiling system KML file from the following link:
-[Copernicus Sentinel-2 KML](https://sentiwiki.copernicus.eu/__attachments/a_69a662aa1cb30487acc66009f09b1dcfa9e4e32f92af1c3b2dd1fc8a3c011738/S2A_OPER_GIP_TILPAR_MPC__20151209T095117_V20150622T000000_21000101T000000_B00.zip);
-  - Unzip and place the KML file in the following directory `./cdse-copernicus-dem-downloader/auxiliary`;
+- The Copernicus Sentinel-2 tiling system KML file is required. If it is not found in `./cdse-copernicus-dem-downloader/auxiliary`, the tool downloads and extracts it automatically at first run.
+  - If the automatic download fails (e.g. no internet access or a proxy), download it manually from [Copernicus Sentinel-2 KML](https://sentiwiki.copernicus.eu/__attachments/a_69a662aa1cb30487acc66009f09b1dcfa9e4e32f92af1c3b2dd1fc8a3c011738/S2A_OPER_GIP_TILPAR_MPC__20151209T095117_V20150622T000000_21000101T000000_B00.zip), unzip it and
+    place the `.kml` file in `./cdse-copernicus-dem-downloader/auxiliary`.
 
 - For the installation of prerequisite dependencies you need to create a dedicated conda environment.
   - To do so, install [conda](https://docs.conda.io/projects/conda/en/stable/user-guide/install/index.html) or [miniconda](https://docs.conda.io/en/latest/miniconda.html), then run the following command to create the _cdse-copernicus-dem-downloader_ conda env
@@ -171,9 +172,16 @@ Re-enter your password:
 [log-info] Password has been stored in credentials.yaml for username xxxx
 ```
 
+### Resuming and duplicate handling
+
+- DEM files already present in the output directory are not downloaded again. The tool keeps a filename/product-id mapping in `auxiliary/dict_filename_dem_id.json`, which is updated after each tile and on exit.
+- DEM files shared by adjacent tiles are downloaded only once per run.
+- Downloads are written to a temporary `.part` file and the zip archive is removed after extraction, so an interrupted run leaves no corrupted files.
+- The tool exits with code 1 if any tile could not be processed, and lists the skipped tiles.
+
 ## Important Note for Sen2Cor Users
 
-Sen2Cor Toolbox v2.12.04 (and previous versions) supports CDSE-DGED DEM types. CDSE-DTED DEM types are not supported.
+Sen2Cor Toolbox v2.13.02 (and previous versions) supports CDSE-DGED DEM types. CDSE-DTED DEM types are not supported.
 
 ## Useful Links
 
