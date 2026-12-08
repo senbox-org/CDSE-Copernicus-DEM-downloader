@@ -111,8 +111,8 @@ class DemDownloader:
         self.dict_filename_dem_id = {}
         self.region = False
 
-        self.version_tool = 1.1
-        self.version_date = "28-July-2026"
+        self.version_tool = 1.2
+        self.version_date = "08-December-2026"
         self.tool_info = (
             "DEM Downloader "
             + "Version: "

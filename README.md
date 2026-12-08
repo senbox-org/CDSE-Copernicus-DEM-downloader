@@ -82,7 +82,7 @@ python cdse_copernicus_dem_downloader.py --help
 The help menu is visualised:
 
 ```console
-DEM Downloader Version: 1.1 Release Date: 28-July-2026.
+DEM Downloader Version: 1.2 Release Date: 08-December-2026.
 
 options:
   -h, --help            show this help message and exit
